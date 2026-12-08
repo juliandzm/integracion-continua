@@ -17,7 +17,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         The configured FastAPI application.
     """
     settings = settings or get_settings()
-    app = FastAPI(title=settings.app_name, version="2.1.5")
+    app = FastAPI(title=settings.app_name, version="2.1.6")
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(projects.router)
