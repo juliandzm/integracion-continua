@@ -4,8 +4,10 @@ name: task-manager-ci
 
 services:
   db:
-    # Exact pinned version (never "latest").
-    image: postgres:17.11-alpine3.24
+    build:
+      context: ./db
+    # Explicit local tag built from db/Dockerfile (pinned postgres:17.11-alpine3.24).
+    image: task-manager-db:local
     # Values come from .env; ":?" fails loudly if one is missing.
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}

@@ -64,8 +64,8 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4.4.1
 
-      # Build the API image and load it into the local Docker daemon under the
-      # tag docker-compose.yml uses. Layers are cached in the GitHub Actions cache.
+      # Build both service images and load them into the local Docker daemon
+      # under the tags docker-compose.yml uses. Layers are cached in GHA cache.
       - name: Build API image
         uses: docker/build-push-action@v7.4.0
         with:
@@ -73,8 +73,18 @@ jobs:
           push: false
           load: true
           tags: task-manager-api:local
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build DB image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: db
+          push: false
+          load: true
+          tags: task-manager-db:local
+          cache-from: type=gha,scope=db
+          cache-to: type=gha,mode=max,scope=db
 
       # .env is never committed; CI builds it from the example (fake values).
       - name: Create .env from .env.example

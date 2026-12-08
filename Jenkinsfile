@@ -36,6 +36,7 @@ pipeline {
         // 0 = Docker picks a free host port, so port 8000 of the host is not needed.
         API_PORT = '0'
         API_IMAGE = 'task-manager-api'
+        DB_IMAGE = 'task-manager-db'
         TEST_IMAGE = 'task-manager-api-test'
     }
 
@@ -53,20 +54,21 @@ pipeline {
 
         // Builds the images of BOTH services from Entrega 1:
         //   api -> built from api/Dockerfile (container 1)
-        //   db  -> official postgres image pinned in docker-compose.yml (container 2)
+        //   db  -> built from db/Dockerfile (container 2, pinned postgres:17.11-alpine3.24)
         stage('Build') {
             steps {
                 sh '''
                     set -e
                     export POSTGRES_USER="$DB_CREDS_USR" POSTGRES_PASSWORD="$DB_CREDS_PSW"
-                    docker compose build api
-                    docker compose pull db
+                    docker compose build api db
                     docker tag "${API_IMAGE}:local" "${API_IMAGE}:${BUILD_NUMBER}"
+                    docker tag "${DB_IMAGE}:local" "${DB_IMAGE}:${BUILD_NUMBER}"
                     docker build -f api/Dockerfile.test -t "${TEST_IMAGE}:${BUILD_NUMBER}" api
                     echo "--- Images of the two services (as declared in docker-compose.yml)"
                     docker compose config --images | xargs -n 1 docker image ls
                     echo "--- Images tagged by this build"
                     docker image ls "${API_IMAGE}:${BUILD_NUMBER}"
+                    docker image ls "${DB_IMAGE}:${BUILD_NUMBER}"
                 '''
             }
         }

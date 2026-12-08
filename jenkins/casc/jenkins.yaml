@@ -1,7 +1,7 @@
 # Jenkins Configuration as Code. Secrets are placeholders resolved from the
 # container environment (jenkins/.env); no secret is stored in this file.
 jenkins:
-  systemMessage: "task-manager-ci - Entrega 2 (Integracion Continua con Jenkins)"
+  systemMessage: "task-manager-ci - Entrega Final (Integracion Continua: Docker, Jenkins, GitHub Actions y CircleCI)"
   numExecutors: 2
   securityRealm:
     local:
@@ -45,7 +45,7 @@ jobs:
           cpsScm {
             scm {
               git {
-                remote { url('https://github.com/Neokanx/integracion-jenkins.git') }
+                remote { url('https://github.com/juliandzm/integracion-continua.git') }
                 branch('*/main')
               }
             }
