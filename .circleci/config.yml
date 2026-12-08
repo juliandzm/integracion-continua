@@ -1,0 +1,113 @@
+version: 2.1
+
+jobs:
+  lint-test:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - pip-v1-{{ checksum "api/requirements.txt" }}-{{ checksum "api/requirements-dev.txt" }}
+            - pip-v1-
+      - run:
+          name: Install Python dependencies
+          working_directory: api
+          command: |
+            python -m venv .venv
+            . .venv/bin/activate
+            pip install --upgrade pip
+            pip install -r requirements-dev.txt
+      - save_cache:
+          key: pip-v1-{{ checksum "api/requirements.txt" }}-{{ checksum "api/requirements-dev.txt" }}
+          paths:
+            - api/.venv
+      - run:
+          name: Ruff lint and format check
+          working_directory: api
+          command: |
+            . .venv/bin/activate
+            ruff check .
+            ruff format --check .
+      - run:
+          name: Unit tests with coverage
+          working_directory: api
+          command: |
+            . .venv/bin/activate
+            mkdir -p /tmp/test-results
+            pytest --junitxml=/tmp/test-results/junit.xml
+      - store_test_results:
+          path: /tmp/test-results
+
+  docker-smoke:
+    machine:
+      image: ubuntu-2404:current
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Build both service images (api and db)
+          command: |
+            cp .env.example .env
+            docker compose build api db
+            docker compose config --images | xargs -n 1 docker image ls
+      - run:
+          name: Start stack and run integration smoke test
+          command: |
+            docker compose up -d --no-build --wait --wait-timeout 120
+            docker compose ps
+            docker compose exec -T api python - < scripts/smoke_test.py
+      - run:
+          name: Show logs on failure
+          when: on_fail
+          command: |
+            docker compose ps || true
+            docker compose logs --no-color --tail=80 || true
+      - run:
+          name: Tear down stack and volumes
+          when: always
+          command: docker compose down -v --remove-orphans || true
+
+  publish-ghcr:
+    machine:
+      image: ubuntu-2404:current
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Login to GitHub Container Registry (ghcr.io)
+          command: |
+            if [ -z "${GHCR_TOKEN:-}" ]; then
+              echo "ERROR: GHCR_TOKEN environment variable is not set in CircleCI project settings."
+              exit 1
+            fi
+            GHCR_USER="${GHCR_USERNAME:-juliandzm}"
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+      - run:
+          name: Build and push API and DB images to GHCR
+          command: |
+            SHORT_SHA="${CIRCLE_SHA1:0:7}"
+            REPO="ghcr.io/juliandzm/integracion-continua"
+
+            docker build -t "${REPO}/api:latest" -t "${REPO}/api:${SHORT_SHA}" api
+            docker build -t "${REPO}/db:latest" -t "${REPO}/db:${SHORT_SHA}" db
+
+            docker push "${REPO}/api:latest"
+            docker push "${REPO}/api:${SHORT_SHA}"
+            docker push "${REPO}/db:latest"
+            docker push "${REPO}/db:${SHORT_SHA}"
+
+workflows:
+  ci:
+    jobs:
+      - lint-test
+      - docker-smoke:
+          requires:
+            - lint-test
+      - publish-ghcr:
+          requires:
+            - docker-smoke
+          filters:
+            branches:
+              only: main
