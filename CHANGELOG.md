@@ -5,6 +5,14 @@ Todos los cambios relevantes de `task-manager-ci` se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto
 sigue [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.0.1] - 2026-12-08
+
+#### Corregido
+- Publicación de la imagen `db` en GHCR desde CircleCI, que fallaba con `error from registry: denied`: ambas imágenes se vinculan al repositorio con la etiqueta `org.opencontainers.image.source` (en `db/Dockerfile` y en el `docker build` de `publish-ghcr`) y se construyen con `--provenance=false`.
+
+#### Cambiado
+- `CHANGELOG.md`: fecha de la versión 1.0.0 corregida al 2026-11-07, día del merge de la Entrega 1.
+
 ## [2.0.0] - 2026-12-08
 
 ### Entrega 3 — Plataforma integrada de Integración Continua (Docker + Jenkins + GitHub Actions + CircleCI + GHCR)
@@ -39,7 +47,7 @@ sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Ciclo de fallo y corrección en prueba de integración (`DB_HOST=database` restaurado a `DB_HOST=db`).
 - Nombre fijo del volumen `jenkins_home` y filtrado de imágenes mostradas en el stage `Build`.
 
-## [1.0.0] - 2026-11-08
+## [1.0.0] - 2026-11-07
 
 ### Entrega 1 — Contenedores Docker comunicados y GitHub Actions
 
@@ -51,6 +59,7 @@ sigue [Versionado Semántico](https://semver.org/lang/es/).
 - `.env.example` y exclusión de `.env` en `.gitignore`.
 - Flujo inicial de **GitHub Actions** (`.github/workflows/ci.yml`) con lint, pruebas unitarias, build Docker y smoke test.
 
+[2.0.1]: https://github.com/juliandzm/integracion-continua/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/juliandzm/integracion-continua/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/juliandzm/integracion-continua/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/juliandzm/integracion-continua/releases/tag/v1.0.0
