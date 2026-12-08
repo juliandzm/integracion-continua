@@ -90,8 +90,12 @@ jobs:
             SHORT_SHA="${CIRCLE_SHA1:0:7}"
             REPO="ghcr.io/juliandzm/integracion-continua"
 
-            docker build -t "${REPO}/api:latest" -t "${REPO}/api:${SHORT_SHA}" api
-            docker build -t "${REPO}/db:latest" -t "${REPO}/db:${SHORT_SHA}" db
+            docker build --provenance=false \
+              --label org.opencontainers.image.source=https://github.com/juliandzm/integracion-continua \
+              -t "${REPO}/api:latest" -t "${REPO}/api:${SHORT_SHA}" api
+            docker build --provenance=false \
+              --label org.opencontainers.image.source=https://github.com/juliandzm/integracion-continua \
+              -t "${REPO}/db:latest" -t "${REPO}/db:${SHORT_SHA}" db
 
             docker push "${REPO}/api:latest"
             docker push "${REPO}/api:${SHORT_SHA}"
