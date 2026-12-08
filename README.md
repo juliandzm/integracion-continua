@@ -1,13 +1,17 @@
 # task-manager-ci
 
-[![CI](https://github.com/sebas1621/task-manager-ci/actions/workflows/ci.yml/badge.svg)](https://github.com/sebas1621/task-manager-ci/actions/workflows/ci.yml)
+[![GitHub Actions CI](https://github.com/juliandzm/integracion-continua/actions/workflows/ci.yml/badge.svg)](https://github.com/juliandzm/integracion-continua/actions/workflows/ci.yml)
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/juliandzm/integracion-continua/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/juliandzm/integracion-continua/tree/main)
 
-## Entrega 2: integración continua con Jenkins
+## Plataforma de Integración Continua (Entrega Final)
 
-Jenkins corre en un contenedor (`jenkins/jenkins:lts` con el volumen `jenkins_home`) y ejecuta el
-`Jenkinsfile` de este repositorio con cada push (Poll SCM cada ~2 minutos): Checkout, Build de las
-imágenes de los dos servicios, Lint, pruebas unitarias y una prueba de integración que levanta el
-compose y verifica que `api` y `db` se comunican por el nombre del servicio.
+El repositorio integra tres herramientas de CI sobre los dos contenedores Docker (`api` y `db`):
+
+1. **Jenkins (local en contenedor)** — `Jenkinsfile` + `jenkins/` (JCasC, Poll SCM cada ~2 min). Construye las imágenes de ambos servicios (`task-manager-api` y `task-manager-db`), ejecuta lint, pruebas unitarias con reporte JUnit y prueba de integración con `scripts/smoke_test.py`.
+2. **GitHub Actions (CI en la nube #1)** — `.github/workflows/ci.yml`. Ejecuta `lint-test` y `docker` (build de `api` y `db` + smoke test) en cada push y pull request.
+3. **CircleCI (CI en la nube #2)** — `.circleci/config.yml`. Ejecuta `lint-test`, `docker-smoke` y publica ambas imágenes en **GitHub Container Registry** (`ghcr.io/juliandzm/integracion-continua/api` y `/db`) en cada push a `main`.
+
+El historial de cambios versionado se encuentra en [`CHANGELOG.md`](CHANGELOG.md).
 
 ```bash
 cd jenkins
@@ -15,8 +19,10 @@ cp .env.example .env          # cambiar las contraseñas por valores propios
 docker compose up -d --build  # Jenkins en http://localhost:8080 (usuario: admin)
 ```
 
-- `Jenkinsfile`: el pipeline como código.
+- `Jenkinsfile`: pipeline declarativo de Jenkins.
 - `jenkins/`: imagen, plugins y configuración como código (usuario, credencial y job).
+- `.github/workflows/ci.yml`: pipeline de GitHub Actions.
+- `.circleci/config.yml`: pipeline de CircleCI con publicación en GHCR.
 - `scripts/smoke_test.py`: verificación de la comunicación entre contenedores.
 
 A small task manager REST API (FastAPI + SQLAlchemy + Alembic) backed by PostgreSQL 17,
